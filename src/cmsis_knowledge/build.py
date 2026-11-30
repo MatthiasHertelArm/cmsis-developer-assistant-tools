@@ -1,10 +1,14 @@
 # Copyright (c) 2026 Arm Limited (or its affiliates). All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Building a pack's knowledge index: units and PDSC in, ``.knowledge/knowledge.db`` out.
+"""Building a knowledge index: a pack's units and PDSC in, ``.knowledge/knowledge.db`` out; or a workspace's units
+in, ``.cmsis/knowledge.db`` out.
 
 Steps: read the pack's PDSC and those of the packs it requires; read and check every unit; resolve what each
 applies to; write nodes, edges and the full-text index into a new file and move it over the old one, so a reader
 never sees half an index. The same input gives the same file.
+
+A workspace has no PDSC: its units are scoped to nothing, so a reader offers them to every project their
+``applies_to`` fits, and its names are written unconfirmed unless a ``--known`` index has the entity.
 """
 
 from __future__ import annotations
@@ -24,10 +28,10 @@ from typing import Any
 from . import __version__
 from .diagnostics import Report
 from .packroot import Fetcher, default_pack_root, find_pdsc
-from .pdsc import PackDescription, PdscError, read_pdsc
+from .pdsc import Graph, PackDescription, PdscError, read_pdsc
 from .resolve import Resolver
-from .schema import (APPLIES_KEYS, COLUMN_FIELDS, DDL, FORMAT_VERSION, INDEX_NAME, KNOWLEDGE_DIR, RELATIONS, SCHEMA_VERSION,
-                     SCOPE_RELATION, UNITS_DIR)
+from .schema import (APPLIES_KEYS, COLUMN_FIELDS, DDL, FORMAT_VERSION, INDEX_NAME, KNOWLEDGE_DIR, RELATIONS, RUNS_RELATION,
+                     SCHEMA_VERSION, SCOPE_RELATION, UNITS_DIR, WORKSPACE_DIR, WORKSPACE_INDEX_NAME, WORKSPACE_UNITS_DIR)
 from .units import Unit, as_list, lint, read_unit, unit_files
 
 
@@ -48,6 +52,8 @@ class Options:
     strict: bool = False
     #: Download the PDSC of a required pack that no pack root has from this pack index.
     fetch_index: str | None = None
+    #: ``pack_dir`` is a workspace folder: units in ``.cmsis/units``, the index ``.cmsis/knowledge.db``, no PDSC.
+    workspace: bool = False
 
 
 @dataclass
@@ -161,21 +167,32 @@ def build(options: Options, write: bool = True) -> Result:
     result = Result(report)
     if not pack_dir.is_dir():
         raise BuildError(f"{pack_dir}: no such folder")
-    try:
-        pack = read_pdsc(_own_pdsc(options))
-    except PdscError as exc:
-        raise BuildError(str(exc)) from exc
+    pack: PackDescription | None = None
+    if options.workspace:
+        home = f"{WORKSPACE_DIR}/{WORKSPACE_UNITS_DIR}"
+        units_dir = options.units_dir or pack_dir / WORKSPACE_DIR / WORKSPACE_UNITS_DIR
+        out = options.out or pack_dir / WORKSPACE_DIR / WORKSPACE_INDEX_NAME
+        resolver = Resolver(None)
+        entities = Graph()
+    else:
+        try:
+            pack = read_pdsc(_own_pdsc(options))
+        except PdscError as exc:
+            raise BuildError(str(exc)) from exc
+        home = f"{KNOWLEDGE_DIR}/{UNITS_DIR}"
+        units_dir = options.units_dir or pack_dir / KNOWLEDGE_DIR / UNITS_DIR
+        out = options.out or pack_dir / KNOWLEDGE_DIR / INDEX_NAME
     result.pack = pack
-    units_dir = options.units_dir or pack_dir / KNOWLEDGE_DIR / UNITS_DIR
     if not units_dir.is_dir():
-        raise BuildError(f"{units_dir}: no units folder; a pack keeps its units in {KNOWLEDGE_DIR}/{UNITS_DIR}/")
-    out = options.out or pack_dir / KNOWLEDGE_DIR / INDEX_NAME
+        where = "a workspace" if options.workspace else "a pack"
+        raise BuildError(f"{units_dir}: no units folder; {where} keeps its units in {home}/")
     result.out = out
 
-    others, missing = _required(pack, options, report)
-    resolver = Resolver(pack, others, missing)
-    entities = pack.entities()
-    pack_node = f"pack:{pack.pack_id}"
+    if pack is not None:
+        others, missing = _required(pack, options, report)
+        resolver = Resolver(pack, others, missing)
+        entities = pack.entities()
+    pack_node = f"pack:{pack.pack_id}" if pack is not None else None
 
     units: list[Unit] = []
     seen: dict[str, Path] = {}
@@ -201,7 +218,8 @@ def build(options: Options, write: bool = True) -> Result:
     unresolved: list[tuple[str, str, str]] = []
     tools: set[str] = set()
     for unit in units:
-        edges[(unit.id, SCOPE_RELATION, pack_node)] = None
+        if pack_node is not None:
+            edges[(unit.id, SCOPE_RELATION, pack_node)] = None
         applies = unit.meta.get("applies_to")
         for key, values in (applies.items() if isinstance(applies, dict) else ()):
             if key not in APPLIES_KEYS:
@@ -213,7 +231,7 @@ def build(options: Options, write: bool = True) -> Result:
                 if target.problem:
                     severity, message = target.problem
                     getattr(report, severity)(message, unit.path, unit.line("applies_to"))
-                if target.ids and not target.verified:
+                if target.ids and not target.verified and not all(nid in known for nid in target.ids):
                     unresolved.append((unit.id, key, str(value)))
                 for nid in target.ids:
                     edges[(unit.id, "applies_to", nid)] = _json(target.qual) if target.qual else None
@@ -226,8 +244,13 @@ def build(options: Options, write: bool = True) -> Result:
                 if dst == unit.id:
                     report.error(f"'{relation}' names the unit itself", unit.path, unit.line(relation))
                     continue
+                if relation == RUNS_RELATION:
+                    if dst.startswith("tool:"):  # anything else is reported by lint
+                        edges[(unit.id, relation, dst)] = None
+                        tools.add(dst)
+                    continue
                 if dst not in seen and dst not in known:
-                    note = "not a unit of this pack" + ("" if options.known else "; pass --known <base index> to check it")
+                    note = f"not a unit of this {'workspace' if pack is None else 'pack'}" + ("" if options.known else "; pass --known <base index> to check it")
                     report.warning(f"{relation} '{dst}': {note}", unit.path, unit.line(relation))
                 edges[(unit.id, relation, dst)] = None
     for src, rel, dst in entities.edges:
@@ -260,7 +283,7 @@ def build(options: Options, write: bool = True) -> Result:
     return result
 
 
-def _write(target: str, pack: PackDescription, units: list[Unit], nodes: dict[str, dict[str, Any]],
+def _write(target: str, pack: PackDescription | None, units: list[Unit], nodes: dict[str, dict[str, Any]],
            edges: dict[tuple[str, str, str], str | None], unresolved: list[tuple[str, str, str]]) -> None:
     if target != ":memory:" and os.path.exists(target):
         os.unlink(target)
@@ -291,9 +314,15 @@ def _write(target: str, pack: PackDescription, units: list[Unit], nodes: dict[st
             info = {
                 "schema_version": str(SCHEMA_VERSION), "format_version": str(FORMAT_VERSION),
                 "builder": "cmsis-knowledge", "builder_version": __version__,
-                "pack": f"{pack.pack_id}@{pack.version}" if pack.version else pack.pack_id,
-                "scope": "pack", "units": str(len(units)),
+                "scope": "workspace" if pack is None else "pack", "units": str(len(units)),
+                "nodes": str(len(nodes) + len(units)), "edges": str(len(edges)),
             }
+            if pack is not None:
+                # A reader scopes the units of an index with `pack` to that pack; a workspace's units are scoped to nothing.
+                info["pack"] = f"{pack.pack_id}@{pack.version}" if pack.version else pack.pack_id
+            for unit in units:
+                key = f"license_{unit.meta.get('license') or 'unknown'}"
+                info[key] = str(int(info.get(key, "0")) + 1)
             epoch = os.environ.get("SOURCE_DATE_EPOCH")
             if epoch and epoch.isdigit():
                 info["built_at"] = _dt.datetime.fromtimestamp(int(epoch), _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

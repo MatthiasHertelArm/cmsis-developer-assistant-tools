@@ -15,7 +15,7 @@ from typing import Any
 import yaml
 
 from .diagnostics import Report
-from .schema import APPLIES_KEYS, KNOWLEDGE_TYPES, RELATIONS, STATUSES, SUMMARY_MAX_WORDS
+from .schema import APPLIES_KEYS, KNOWLEDGE_TYPES, RELATIONS, RUNS_RELATION, STATUSES, SUMMARY_MAX_WORDS
 
 _FRONTMATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)(.*)\Z", re.S)
 _KEY_LINE = re.compile(r"^([A-Za-z_][\w-]*)[ \t]*:")
@@ -150,7 +150,12 @@ def lint(unit: Unit, report: Report) -> bool:
 
     for relation in RELATIONS:
         if relation in meta and not _is_text_list(meta[relation]):
-            report.error(f"'{relation}' is not a list of unit ids", path, unit.line(relation))
+            what = "tool ids" if relation == RUNS_RELATION else "unit ids"
+            report.error(f"'{relation}' is not a list of {what}", path, unit.line(relation))
+    for tool in as_list(meta.get(RUNS_RELATION)):
+        if isinstance(tool, str) and tool.strip() and not re.match(r"^tool:[a-z0-9][a-z0-9._-]*$", tool):
+            report.error(f"runs '{tool}': name a tool as 'tool:<name>', such as tool:csolution or tool:cmsis_action",
+                         path, unit.line(RUNS_RELATION))
     for key in ("symptoms", "triggers"):
         if key in meta and not _is_text_list(meta[key]):
             report.error(f"'{key}' is not a list of texts", path, unit.line(key))

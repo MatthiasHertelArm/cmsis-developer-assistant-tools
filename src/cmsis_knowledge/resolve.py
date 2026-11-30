@@ -5,6 +5,9 @@
 A value is never dropped: one that no description confirms is still written, in the form the CMSIS Developer
 Assistant derives from a project, with a warning. Dropping it would leave the unit without that target, and a unit
 without targets holds for every project.
+
+A workspace has no description (``own`` is None): its names are written in the same form, unconfirmed, and only
+what no project can yield (a wildcard, a family or component without its vendor) is reported.
 """
 
 from __future__ import annotations
@@ -34,13 +37,14 @@ class Target:
 
 @dataclass
 class Resolver:
-    own: PackDescription
+    #: The pack's own description; None for a workspace.
+    own: PackDescription | None
     others: list[PackDescription] = field(default_factory=list)
     #: Required packs whose description was not found.
     missing: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        descriptions = [self.own, *self.others]
+        descriptions = [d for d in (self.own, *self.others) if d is not None]
         self.boards: dict[str, list[Board]] = {}
         self.devices: dict[str, str] = {}
         self.subfamilies: dict[str, list[str]] = {}
@@ -49,7 +53,8 @@ class Resolver:
         self.component_tails: dict[str, list[str]] = {}
         self.parts: set[str] = set()
         self.cores: set[str] = set()
-        self.packs = {self.own.pack_id, *(r.pack_id for r in self.own.requirements), *(d.pack_id for d in self.others)}
+        own = [] if self.own is None else [self.own.pack_id, *(r.pack_id for r in self.own.requirements)]
+        self.packs = {*own, *(d.pack_id for d in self.others)}
         self.apis: set[str] = set()
         for description in descriptions:
             for board in description.boards:
@@ -67,10 +72,20 @@ class Resolver:
                 self.component_tails.setdefault(component.id.split("::", 1)[1], []).append(component.id)
             self.apis.update(f"api:{c}:{g}" for c, g, _ in description.apis)
 
+    @property
+    def workspace(self) -> bool:
+        return self.own is None
+
     def _unchecked(self) -> str:
+        if self.workspace:
+            return "a workspace has no pack description to check it against"
         if not self.missing:
             return "it is not in this pack or the packs it requires"
         return f"not checked, since {', '.join(self.missing)} was not found"
+
+    def _unconfirmed(self, ids: list[str], message: str) -> Target:
+        """A name no description confirms: a warning for a pack, nothing for a workspace, which has none."""
+        return Target(ids, problem=None if self.workspace else ("warning", message))
 
     def resolve(self, key: str, raw: Any) -> Target:
         value = str(raw).strip()
@@ -94,7 +109,7 @@ class Resolver:
         if found:
             return Target(sorted({b.id for b in found}), verified=True)
         nid = f"board:{vendor}::{name}" if vendor else f"board:{name}"
-        return Target([nid], problem=("warning", f"applies_to board '{value}': {self._unchecked()}"))
+        return self._unconfirmed([nid], f"applies_to board '{value}': {self._unchecked()}")
 
     def _device(self, value: str) -> Target:
         name = value.split("::")[-1].split(":")[0]
@@ -112,7 +127,7 @@ class Resolver:
         if similar:
             listed = ", ".join(similar[:6]) + (", ..." if len(similar) > 6 else "")
             return Target([], problem=("error", f"applies_to device '{value}' is no device; the devices are named {listed}"))
-        return Target([f"device:{name}"], problem=("warning", f"applies_to device '{value}': {self._unchecked()}"))
+        return self._unconfirmed([f"device:{name}"], f"applies_to device '{value}': {self._unchecked()}")
 
     def _family(self, value: str) -> Target:
         vendor, _, name = value.rpartition("::")
@@ -120,7 +135,7 @@ class Resolver:
         if ids:
             return Target(ids, verified=True)
         if vendor:
-            return Target([f"family:{vendor}::{name}"], problem=("warning", f"applies_to family '{value}': {self._unchecked()}"))
+            return self._unconfirmed([f"family:{vendor}::{name}"], f"applies_to family '{value}': {self._unchecked()}")
         return Target([], problem=("error", f"applies_to family '{value}': give the vendor, 'Vendor::{name}', "
                                             f"since {self._unchecked()}"))
 
@@ -128,7 +143,7 @@ class Resolver:
         name = value.split("::")[-1]
         if name in self.parts:
             return Target([f"part:{name}"], verified=True)
-        return Target([f"part:{name}"], problem=("warning", f"applies_to part '{value}': no board of this pack mounts it"))
+        return self._unconfirmed([f"part:{name}"], f"applies_to part '{value}': no board of this pack mounts it")
 
     def _core(self, value: str) -> Target:
         if value in self.cores or _CORE.match(value):
@@ -153,14 +168,14 @@ class Resolver:
             value = value.replace(".", "::", 1)
         if value in self.packs:
             return Target([f"pack:{value}"], verified=True)
-        return Target([f"pack:{value}"], problem=("warning", f"applies_to pack '{value}' is neither this pack nor one it requires"))
+        return self._unconfirmed([f"pack:{value}"], f"applies_to pack '{value}' is neither this pack nor one it requires")
 
     def _component(self, value: str) -> Target:
         if "::" in value:
             nid = f"component:{value}"
             if nid in self.components:
                 return Target([nid], verified=True)
-            return Target([nid], problem=("warning", f"applies_to component '{value}': {self._unchecked()}"))
+            return self._unconfirmed([nid], f"applies_to component '{value}': {self._unchecked()}")
         ids = self.component_tails.get(value)
         if ids:
             return Target(sorted(set(ids)), verified=True)
@@ -171,4 +186,4 @@ class Resolver:
         nid = f"api:{value}"
         if nid in self.apis:
             return Target([nid], verified=True)
-        return Target([nid], problem=("warning", f"applies_to api '{value}': {self._unchecked()}"))
+        return self._unconfirmed([nid], f"applies_to api '{value}': {self._unchecked()}")

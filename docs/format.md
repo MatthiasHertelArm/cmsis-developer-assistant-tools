@@ -1,4 +1,4 @@
-# Pack knowledge: layout, unit format and index (version 1)
+# Pack and workspace knowledge: layout, unit format and index (version 2)
 
 This is the contract between pack authors, `cmsis-knowledge` and the readers of the
 index, first of all the CMSIS Developer Assistant
@@ -18,6 +18,13 @@ The pack ships both: the index for the knowledge tools, the units for people (th
 assistant's knowledge browser opens the file a unit came from). Nothing in the PDSC
 refers to the folder.
 
+A workspace (a project) keeps its knowledge in `.cmsis` of the workspace folder:
+
+| Path | What |
+| ---- | ---- |
+| `.cmsis/units/**/*.md` | The units, as in a pack |
+| `.cmsis/knowledge.db` | The index `cmsis-knowledge build --workspace`, or the CMSIS Developer Assistant, writes |
+
 ## Units
 
 YAML frontmatter between a first line `---` and a closing `---`, then the text in
@@ -33,6 +40,7 @@ Markdown. A value with `: ` in it needs quotes.
 | `domain` | no | Topic: `board`, `debug`, `project`, `pack`, ... |
 | `applies_to` | no | Where the unit holds, see below |
 | `requires`, `refines`, `conflicts_with`, `supersedes`, `constrains`, `produces`, `consumes`, `references` | no | Lists of unit ids. A unit that `refines` another replaces it where both apply |
+| `runs` | no | The tools a procedure tells the agent to run, as tool ids: `tool:csolution`, `tool:cmsis_action`. Filters nothing (unlike `applies_to: tool:`) |
 | `symptoms` | no | The messages of a troubleshooting unit, verbatim |
 | `symptom_regex` | no | A pattern that finds the message in tool output. It must be valid in Python and in JavaScript: no `(?P<name>)`, no inline flags, no `\A` or `\Z`. Matched without case |
 | `triggers` | no | Phrases of a task the unit is for; searched like the title |
@@ -81,6 +89,13 @@ Every unit of a pack is scoped to that pack: the build adds the relation
 A reader offers such a unit only when the active project uses the pack. This is
 stricter than `applies_to`: without a project, the units are not offered.
 
+A workspace's units are scoped to nothing: no `scoped_to`, no `info.pack`, and
+`info.scope` is `workspace`. A reader offers them wherever their `applies_to` fits.
+A workspace has no description to check names against: they are written in the form
+of the table above without a warning, and listed in `unresolved` unless a `--known`
+index has the entity. A family or component without its vendor, and a wildcard, stay
+errors.
+
 ## Index (schema 1)
 
 One SQLite file.
@@ -94,16 +109,23 @@ One SQLite file.
 | `info` | `key`, `value` |
 
 `info` rows: `schema_version` (`1`; readers refuse another major version),
-`format_version` (`1`), `builder` (`cmsis-knowledge`), `builder_version`, `pack`
-(`Vendor::Name@version`), `scope` (`pack`), `units` (count), and `built_at` (UTC)
-when `SOURCE_DATE_EPOCH` is set. Without it the same input gives the same file.
+`format_version` (`2`), `builder` (`cmsis-knowledge`, or `cmsis-developer-assistant`
+for a workspace index the assistant built), `builder_version`, `pack`
+(`Vendor::Name@version`; a pack's index only), `scope` (`pack` or `workspace`),
+`units`, `nodes` and `edges` (counts), `license_<id>` (the units with that licence;
+`license_unknown` for those without), and `built_at` (UTC) when `SOURCE_DATE_EPOCH`
+is set. Without it the same input gives the same file.
+
+Format 1 (cmsis-knowledge 0.1.0) had no `runs`, no workspace layout and no counts or
+licences in `info`; its indexes are read as before.
 
 Relations:
 
 | Relation | From → to |
 | -------- | --------- |
 | `applies_to` | unit → entity |
-| `scoped_to` | unit → its pack |
+| `scoped_to` | unit → its pack (not in a workspace index) |
+| `runs` | procedure → tool |
 | `requires`, `refines`, ... | unit → unit, as in the frontmatter |
 | `part_of` | device → subfamily → family → pack; board, component, api → pack |
 | `has_core` | device → core |

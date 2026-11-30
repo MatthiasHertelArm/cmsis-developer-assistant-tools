@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from cmsis_knowledge.build import BuildError, Options, build, title_aliases
-from cmsis_knowledge.schema import SCHEMA_VERSION
+from cmsis_knowledge import __version__
+from cmsis_knowledge.schema import FORMAT_VERSION, SCHEMA_VERSION
 
 from conftest import unit_text, write_unit
 
@@ -28,8 +29,9 @@ def test_the_fixture_pack_builds_clean(pack: Path, pack_root: Path) -> None:
     db = pack / ".knowledge" / "knowledge.db"
     assert result.out == db and db.is_file()
     info = dict(rows(db, "SELECT key, value FROM info"))
-    assert info == {"schema_version": str(SCHEMA_VERSION), "format_version": "1", "builder": "cmsis-knowledge",
-                    "builder_version": "0.1.0", "pack": "Acme::Mini_BSP@0.2.0", "scope": "pack", "units": "3"}
+    assert info == {"schema_version": str(SCHEMA_VERSION), "format_version": str(FORMAT_VERSION), "builder": "cmsis-knowledge",
+                    "builder_version": __version__, "pack": "Acme::Mini_BSP@0.2.0", "scope": "pack", "units": "3",
+                    "nodes": "10", "edges": "21", "license_Apache-2.0": "3"}
     tables = {r[0] for r in rows(db, "SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"nodes", "edges", "nodes_fts", "unresolved", "info"} <= tables
     columns = [r[1] for r in rows(db, "PRAGMA table_info(nodes_fts)")]

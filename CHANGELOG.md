@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+Format 2 (`info.format_version`); the index layout stays schema 1, so readers of
+0.1.0 indexes read these too.
+
+- `--workspace`: check and build the knowledge of a project, units in
+  `.cmsis/units/`, the index `.cmsis/knowledge.db`, no PDSC. Nothing is scoped
+  (`info.scope = workspace`, no `scoped_to`, no `info.pack`); `applies_to` names are
+  written in the form a project yields, without a warning, and a `--known` index that
+  has the entity confirms them. The CMSIS Developer Assistant 2.9.5 builds the same
+  index itself.
+- The relation `runs`: the tools a procedure tells the agent to run, as `tool:<name>`
+  (`tool:csolution`, `tool:cmsis_action`), as the core index of the assistant has it.
+  A tool it names becomes a `tool` entity; it filters nothing.
+- `info` also has `nodes`, `edges` and, per licence of the units, `license_<id>` with
+  the count (`license_unknown` for units without one), as the core index has them.
+- A `--known` index also confirms `applies_to` names: a name it has is not listed in
+  `unresolved`.
+
 ## 0.1.0
 
 First release.
