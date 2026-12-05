@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1
+
+- The units of a workspace are in `.cmsis/kb/` (was `.cmsis/units/`), as the CMSIS
+  Developer Assistant 2.10.0 reads them. The format of the units and of the index is
+  unchanged (format 2, schema 1); the `path` an index records for a unit follows the
+  folder. `--workspace` on a folder that has `.cmsis/units/` and no `.cmsis/kb/` ends
+  with the hint to rename it.
+- The home folder takes the layout of a workspace, for a user's knowledge that holds
+  in every project: `cmsis-knowledge build --workspace ~` reads `~/.cmsis/kb/` and
+  writes `~/.cmsis/knowledge.db`, which the assistant 2.10.0 reads in every window.
+- A file that is an Agent Skill (frontmatter `name` and `description`, none of the
+  fields of a unit) gets one error that says so, instead of five, one for each field
+  it lacks.
+
 ## 0.2.0
 
 Format 2 (`info.format_version`); the index layout stays schema 1, so readers of

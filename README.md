@@ -82,7 +82,7 @@ takes, and the index the build writes.
 ```sh
 cmsis-knowledge check [PACK]     # check the units, write nothing
 cmsis-knowledge build [PACK]     # check, then write PACK/.knowledge/knowledge.db
-cmsis-knowledge build --workspace [FOLDER]   # FOLDER/.cmsis/units -> FOLDER/.cmsis/knowledge.db
+cmsis-knowledge build --workspace [FOLDER]   # FOLDER/.cmsis/kb -> FOLDER/.cmsis/knowledge.db
 cmsis-knowledge info [INDEX]     # what an index holds
 ```
 
@@ -92,7 +92,7 @@ cmsis-knowledge info [INDEX]     # what an index holds
 | Option | Meaning |
 | ------ | ------- |
 | `--strict` | Fail on warnings too; use it in CI |
-| `--workspace` | The folder is a project, not a pack: units in `.cmsis/units/`, the index `.cmsis/knowledge.db`, no PDSC; see [A project with knowledge](#a-project-with-knowledge) |
+| `--workspace` | The folder is a project, not a pack: units in `.cmsis/kb/`, the index `.cmsis/knowledge.db`, no PDSC; see [A project with knowledge](#a-project-with-knowledge) |
 | `--pack-root DIR` | Where the packs this pack requires are installed; default `CMSIS_PACK_ROOT`, else cpackget's default |
 | `--fetch [INDEX_URL]` | Download the description of a required pack that no pack root has from the public pack index (`https://www.keil.com/pack/index.pidx`), for a CI run without installed packs |
 | `--with-pdsc FILE` | The description of a required pack, when no pack root has it (repeatable) |
@@ -112,14 +112,22 @@ a project (a wildcard, a subfamily used as a device) is an error.
 
 ## A project with knowledge
 
-A project keeps its own units in `.cmsis/units/` of the workspace folder, in the same
-format. The CMSIS Developer Assistant (2.9.5 or later) builds `.cmsis/knowledge.db`
-itself: it offers the build when the index is missing or older than the units, and
-its command **Build Workspace Knowledge Index** builds on demand. `cmsis-knowledge
-build --workspace` writes the same index, for example in CI. A project has no PDSC,
-so its units are scoped to no pack (they hold for every project their `applies_to`
-fits) and their `applies_to` names are written unconfirmed; `--known` with the
-assistant's core index confirms the names it has.
+A project keeps its own units in `.cmsis/kb/` of the workspace folder, in the same
+format; sub-folders are allowed, for example one for each vendor
+(`.cmsis/kb/segger/`). The CMSIS Developer Assistant (2.10.0 or later) builds
+`.cmsis/knowledge.db` itself: it offers the build when the index is missing or older
+than the units, and its command **Build Workspace Knowledge Index** builds on demand.
+`cmsis-knowledge build --workspace` writes the same index, for example in CI. A
+project has no PDSC, so its units are scoped to no pack (they hold for every project
+their `applies_to` fits) and their `applies_to` names are written unconfirmed;
+`--known` with the assistant's core index confirms the names it has.
+
+The same layout in the home folder holds a user's own knowledge, for every project:
+units in `~/.cmsis/kb/`, the index `~/.cmsis/knowledge.db`, which the assistant reads
+in every window. `cmsis-knowledge build --workspace ~` writes it.
+
+The folder was `.cmsis/units/` in 0.2.0, which only previews of the assistant read.
+A workspace that still has it, and no `.cmsis/kb/`, is told to rename it.
 
 ## In the pack build
 
@@ -146,14 +154,15 @@ the source. In a GitHub workflow, install the tool before gen-pack runs:
 - uses: actions/setup-python@v5
   with:
     python-version: "3.12"
-- run: pip install cmsis-developer-assistant-tools==0.2.0
+- run: pip install cmsis-developer-assistant-tools==0.2.1
 ```
 
 ## What the assistant does with it
 
 The CMSIS Developer Assistant (2.7.0 or later; before 2.9.5 with the setting
 `cmsis-developer-assistant.knowledge.enabled` on) reads `.knowledge/knowledge.db` of
-every installed pack, and `.cmsis/knowledge.db` of every workspace folder. A pack's units are offered only in projects that use the
+every installed pack, and `.cmsis/knowledge.db` of every workspace folder and (2.10.0
+or later) of the home folder. A pack's units are offered only in projects that use the
 pack, and within those only where their `applies_to` fits the active target. The
 knowledge browser of the assistant opens a unit's Markdown file from the installed
 pack.

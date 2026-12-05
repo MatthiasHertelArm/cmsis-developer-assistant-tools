@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Arm Limited (or its affiliates). All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""A workspace's index: units in .cmsis/units, no PDSC, nothing scoped, names written unconfirmed; and `runs`."""
+"""A workspace's index: units in .cmsis/kb, no PDSC, nothing scoped, names written unconfirmed; and `runs`."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def rows(db: Path, sql: str, *args: object) -> list[tuple]:
 
 
 def write(workspace: Path, name: str, text: str) -> None:
-    path = workspace / ".cmsis" / "units" / name
+    path = workspace / ".cmsis" / "kb" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
@@ -41,7 +41,7 @@ def test_the_fixture_workspace_builds_clean(workspace: Path) -> None:
     result = build(Options(workspace, workspace=True))
     assert result.written and not result.report.errors, result.report.lines()
     # The one warning is on purpose: a unit without a licence counts as license_unknown.
-    assert result.report.lines() == [".cmsis/units/debug/ts-blinky-hardfault.md:2: warning: no 'license': name the "
+    assert result.report.lines() == [".cmsis/kb/debug/ts-blinky-hardfault.md:2: warning: no 'license': name the "
                                      "licence of the unit's text (an SPDX identifier)"]
     db = workspace / ".cmsis" / "knowledge.db"
     assert result.out == db
@@ -106,9 +106,9 @@ def test_paths_are_relative_to_the_workspace_folder(workspace: Path) -> None:
     build(Options(workspace, workspace=True))
     paths = rows(workspace / ".cmsis" / "knowledge.db",
                  "SELECT id, json_extract(meta, '$.path') FROM nodes WHERE kind='knowledge' ORDER BY id")
-    assert paths == [("concept-blinky-wiring", ".cmsis/units/concept-blinky-wiring.md"),
-                     ("proc-blinky-release", ".cmsis/units/proc-blinky-release.md"),
-                     ("ts-blinky-hardfault", ".cmsis/units/debug/ts-blinky-hardfault.md")]
+    assert paths == [("concept-blinky-wiring", ".cmsis/kb/concept-blinky-wiring.md"),
+                     ("proc-blinky-release", ".cmsis/kb/proc-blinky-release.md"),
+                     ("ts-blinky-hardfault", ".cmsis/kb/debug/ts-blinky-hardfault.md")]
 
 
 def test_family_and_component_without_vendor_are_errors_in_a_workspace(workspace: Path) -> None:
@@ -119,8 +119,23 @@ def test_family_and_component_without_vendor_are_errors_in_a_workspace(workspace
 
 
 def test_a_workspace_without_units_cannot_be_built(tmp_path: Path) -> None:
-    with pytest.raises(BuildError, match=r"\.cmsis/units/"):
+    with pytest.raises(BuildError, match=r"\.cmsis/kb/"):
         build(Options(tmp_path, workspace=True))
+
+
+def test_the_folder_name_of_0_2_0_gets_a_hint(workspace: Path) -> None:
+    (workspace / ".cmsis" / "kb").rename(workspace / ".cmsis" / "units")
+    with pytest.raises(BuildError, match=r"keeps its units in \.cmsis/kb/; this one has \.cmsis/units/, the name of the "
+                                         r"folder before 0\.2\.1: rename it"):
+        build(Options(workspace, workspace=True))
+
+
+def test_the_home_folder_is_a_workspace_like_any_other(tmp_path: Path, workspace: Path) -> None:
+    home = tmp_path / "home"
+    shutil.copytree(workspace / ".cmsis" / "kb", home / ".cmsis" / "kb")
+    result = build(Options(home, workspace=True))
+    assert result.written and result.out == home / ".cmsis" / "knowledge.db"
+    assert rows(result.out, "SELECT value FROM info WHERE key='scope'") == [("workspace",)]
 
 
 def test_the_cli_builds_a_workspace(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:

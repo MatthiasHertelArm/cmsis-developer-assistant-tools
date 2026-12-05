@@ -21,11 +21,14 @@ UNITS_DIR = "units"
 #: The built index, below ``KNOWLEDGE_DIR``.
 INDEX_NAME = "knowledge.db"
 
-#: The folder of a workspace (a project) that holds its knowledge: the units in ``units/``, the index in
-#: ``knowledge.db``. The CMSIS Developer Assistant reads ``.cmsis/knowledge.db`` of every workspace folder.
+#: The folder of a workspace (a project) that holds its knowledge: the units in ``kb/``, the index in
+#: ``knowledge.db``. The CMSIS Developer Assistant reads ``.cmsis/knowledge.db`` of every workspace folder, and of
+#: the user's home folder, whose units hold for every workspace.
 WORKSPACE_DIR = ".cmsis"
 #: The units of a workspace, below ``WORKSPACE_DIR``.
-WORKSPACE_UNITS_DIR = "units"
+WORKSPACE_UNITS_DIR = "kb"
+#: The name of that folder in 0.2.0, which only previews of the assistant read. Found without ``kb``, it gets a hint.
+WORKSPACE_UNITS_DIR_BEFORE = "units"
 #: The index of a workspace, below ``WORKSPACE_DIR``.
 WORKSPACE_INDEX_NAME = "knowledge.db"
 

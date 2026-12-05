@@ -22,8 +22,13 @@ A workspace (a project) keeps its knowledge in `.cmsis` of the workspace folder:
 
 | Path | What |
 | ---- | ---- |
-| `.cmsis/units/**/*.md` | The units, as in a pack |
+| `.cmsis/kb/**/*.md` | The units, as in a pack |
 | `.cmsis/knowledge.db` | The index `cmsis-knowledge build --workspace`, or the CMSIS Developer Assistant, writes |
+
+The home folder of a user takes the same layout, for knowledge that holds in every
+workspace: `~/.cmsis/kb/**/*.md` and `~/.cmsis/knowledge.db`
+(`cmsis-knowledge build --workspace ~`). In 0.2.0 the units folder of a workspace was
+`.cmsis/units/`; the format of the units and of the index is the same.
 
 ## Units
 

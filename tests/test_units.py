@@ -40,6 +40,15 @@ def test_required_fields_types_and_ids(pack: Path, pack_root: Path) -> None:
     assert ".knowledge/units/b.md:2: 'title' is missing or not a text" in found
 
 
+def test_an_agent_skill_gets_one_line_not_one_for_each_missing_field(pack: Path, pack_root: Path) -> None:
+    write_unit(pack, "sds/SKILL.md", "---\nname: sds\ndescription: Record sensor data with SDS.\n---\n\n# SDS\n\nText.\n")
+    # A unit may carry the two fields of a skill beside its own.
+    write_unit(pack, "concept-named.md", unit_text("concept-named", extra="name: named\ndescription: With both fields.\n"))
+    found = messages(pack, pack_root)
+    assert len(found) == 1 and found[0].startswith(
+        ".knowledge/units/sds/SKILL.md:2: this is an Agent Skill ('name' and 'description'), not a knowledge unit")
+
+
 def test_summaries_licences_and_empty_text_are_warnings(pack: Path, pack_root: Path) -> None:
     write_unit(pack, "c.md", unit_text("c", summary=" ".join(["w"] * 45)))
     write_unit(pack, "d.md", "---\nid: d\ntype: rule\ntitle: D\nsummary: S.\nstatus: draft\n---\n\n_to be written_\n")

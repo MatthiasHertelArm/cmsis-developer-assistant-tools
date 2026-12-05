@@ -27,6 +27,12 @@ _NOT_JAVASCRIPT = (
     (re.compile(r"\\[AZ]"), "\\A and \\Z are not JavaScript; use ^ and $"),
 )
 _PLACEHOLDER = re.compile(r"^_[^_\n]+_$")
+#: The frontmatter fields every unit has.
+_REQUIRED = ("id", "type", "title", "summary", "status")
+#: What the build says about a file that is an Agent Skill; the assistant's own builder says the same.
+_SKILL_NOT_A_UNIT = ("this is an Agent Skill ('name' and 'description'), not a knowledge unit, and it is left out: "
+                     "a unit has 'id', 'type', 'title', 'summary' and 'status' in its frontmatter. Write what the "
+                     "skill says as units")
 
 
 @dataclass
@@ -113,11 +119,22 @@ def _is_text_list(value: Any) -> bool:
     return all(isinstance(item, str) and item.strip() for item in as_list(value))
 
 
+def _is_agent_skill(meta: dict[str, Any]) -> bool:
+    """An Agent Skill (``SKILL.md``): ``name`` and ``description`` and none of a unit's required fields. People copy
+    a skill folder into the units folder and expect it to be read."""
+    return (isinstance(meta.get("name"), str) and isinstance(meta.get("description"), str)
+            and not any(key in meta for key in _REQUIRED))
+
+
 def lint(unit: Unit, report: Report) -> bool:
     """Check one unit against the unit format; False when it cannot go into an index at all."""
     meta, path = unit.meta, unit.path
     usable = True
-    for key in ("id", "type", "title", "summary", "status"):
+    if _is_agent_skill(meta):
+        # One line for the file, not one for each field it lacks.
+        report.error(_SKILL_NOT_A_UNIT, path, 2)
+        return False
+    for key in _REQUIRED:
         value = meta.get(key)
         if not isinstance(value, str) or not value.strip():
             report.error(f"'{key}' is missing or not a text", path, unit.line(key) if key in unit.lines else 2)

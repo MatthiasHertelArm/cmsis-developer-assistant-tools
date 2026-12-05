@@ -31,7 +31,8 @@ from .packroot import Fetcher, default_pack_root, find_pdsc
 from .pdsc import Graph, PackDescription, PdscError, read_pdsc
 from .resolve import Resolver
 from .schema import (APPLIES_KEYS, COLUMN_FIELDS, DDL, FORMAT_VERSION, INDEX_NAME, KNOWLEDGE_DIR, RELATIONS, RUNS_RELATION,
-                     SCHEMA_VERSION, SCOPE_RELATION, UNITS_DIR, WORKSPACE_DIR, WORKSPACE_INDEX_NAME, WORKSPACE_UNITS_DIR)
+                     SCHEMA_VERSION, SCOPE_RELATION, UNITS_DIR, WORKSPACE_DIR, WORKSPACE_INDEX_NAME, WORKSPACE_UNITS_DIR,
+                     WORKSPACE_UNITS_DIR_BEFORE)
 from .units import Unit, as_list, lint, read_unit, unit_files
 
 
@@ -52,7 +53,7 @@ class Options:
     strict: bool = False
     #: Download the PDSC of a required pack that no pack root has from this pack index.
     fetch_index: str | None = None
-    #: ``pack_dir`` is a workspace folder: units in ``.cmsis/units``, the index ``.cmsis/knowledge.db``, no PDSC.
+    #: ``pack_dir`` is a workspace folder: units in ``.cmsis/kb``, the index ``.cmsis/knowledge.db``, no PDSC.
     workspace: bool = False
 
 
@@ -185,7 +186,10 @@ def build(options: Options, write: bool = True) -> Result:
     result.pack = pack
     if not units_dir.is_dir():
         where = "a workspace" if options.workspace else "a pack"
-        raise BuildError(f"{units_dir}: no units folder; {where} keeps its units in {home}/")
+        before = f"{WORKSPACE_DIR}/{WORKSPACE_UNITS_DIR_BEFORE}"
+        renamed = options.workspace and options.units_dir is None and (pack_dir / before).is_dir()
+        hint = f"; this one has {before}/, the name of the folder before 0.2.1: rename it" if renamed else ""
+        raise BuildError(f"{units_dir}: no units folder; {where} keeps its units in {home}/{hint}")
     result.out = out
 
     if pack is not None:

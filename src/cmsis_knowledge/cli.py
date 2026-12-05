@@ -32,11 +32,11 @@ def _parser() -> argparse.ArgumentParser:
                          help="the pack folder: its PDSC and the .knowledge folder; with --workspace the workspace "
                               "folder (default: the current folder)")
         sub.add_argument("--workspace", action="store_true",
-                         help="the folder is a workspace: units in .cmsis/units, the index .cmsis/knowledge.db, no PDSC; "
+                         help="the folder is a workspace: units in .cmsis/kb, the index .cmsis/knowledge.db, no PDSC; "
                               "its units hold for every project their applies_to fits")
         sub.add_argument("--pdsc", type=Path, help="the pack's description, when the folder holds several")
         sub.add_argument("--units", type=Path,
-                         help="the units folder (default: <pack>/.knowledge/units, <workspace>/.cmsis/units)")
+                         help="the units folder (default: <pack>/.knowledge/units, <workspace>/.cmsis/kb)")
         sub.add_argument("--pack-root", type=Path,
                          help="where to find the packs this pack requires (default: CMSIS_PACK_ROOT, else cpackget's)")
         sub.add_argument("--with-pdsc", type=Path, action="append", default=[], metavar="PDSC",
