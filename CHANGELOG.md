@@ -13,6 +13,9 @@
 - A file that is an Agent Skill (frontmatter `name` and `description`, none of the
   fields of a unit) gets one error that says so, instead of five, one for each field
   it lacks.
+- The README installs the package from a release of this repository (the tag, or
+  the wheel of the release). The package is on neither PyPI nor TestPyPI, so the
+  commands of the earlier README did not work.
 
 ## 0.2.0
 

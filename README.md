@@ -6,28 +6,29 @@ the procedures, rules, concepts and fixes of known error messages that an AI age
 looks up with the assistant's knowledge tools while it works on a project that uses
 the pack.
 
-Version 0.2.0 has one command, `cmsis-knowledge`. It checks the knowledge units of a
+The package has one command, `cmsis-knowledge`. It checks the knowledge units of a
 pack, or of a project (a workspace), and builds the index the assistant reads.
 
 ## Install
 
-Until the first release on PyPI, the package is on TestPyPI:
+The package is not on PyPI. Install it from a release of this repository, by its tag:
 
 ```sh
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ cmsis-developer-assistant-tools==0.1.0
-```
-
-Once published on PyPI:
-
-```sh
-pip install cmsis-developer-assistant-tools
+pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
 ```
 
 As a command-line tool in an environment of its own, with pipx or uv:
 
 ```sh
-pipx install cmsis-developer-assistant-tools
-uv tool install cmsis-developer-assistant-tools
+pipx install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
+uv tool install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
+```
+
+Without git, take the wheel of the
+[release](https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools/releases):
+
+```sh
+pip install https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools/releases/download/v0.2.1/cmsis_developer_assistant_tools-0.2.1-py3-none-any.whl
 ```
 
 Python 3.10 or later. The only dependency is PyYAML; the index is written with the
@@ -154,7 +155,7 @@ the source. In a GitHub workflow, install the tool before gen-pack runs:
 - uses: actions/setup-python@v5
   with:
     python-version: "3.12"
-- run: pip install cmsis-developer-assistant-tools==0.2.1
+- run: pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
 ```
 
 ## What the assistant does with it
