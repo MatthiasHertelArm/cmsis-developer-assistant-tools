@@ -14,21 +14,21 @@ pack, or of a project (a workspace), and builds the index the assistant reads.
 The package is not on PyPI. Install it from a release of this repository, by its tag:
 
 ```sh
-pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
+pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.2"
 ```
 
 As a command-line tool in an environment of its own, with pipx or uv:
 
 ```sh
-pipx install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
-uv tool install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
+pipx install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.2"
+uv tool install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.2"
 ```
 
 Without git, take the wheel of the
 [release](https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools/releases):
 
 ```sh
-pip install https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools/releases/download/v0.2.1/cmsis_developer_assistant_tools-0.2.1-py3-none-any.whl
+pip install https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools/releases/download/v0.2.2/cmsis_developer_assistant_tools-0.2.2-py3-none-any.whl
 ```
 
 Python 3.10 or later. The only dependency is PyYAML; the index is written with the
@@ -155,7 +155,7 @@ the source. In a GitHub workflow, install the tool before gen-pack runs:
 - uses: actions/setup-python@v5
   with:
     python-version: "3.12"
-- run: pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.1"
+- run: pip install "git+https://github.com/MatthiasHertelArm/cmsis-developer-assistant-tools@v0.2.2"
 ```
 
 ## What the assistant does with it

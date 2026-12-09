@@ -41,7 +41,7 @@ Markdown. A value with `: ` in it needs quotes.
 | `type` | yes | `concept`, `procedure`, `rule`, `pattern` or `troubleshooting` |
 | `title` | yes | One line |
 | `summary` | yes | At most 40 words (a warning above): a search returns summaries within the agent's token budget |
-| `status` | yes | `draft` or `reviewed` |
+| `status` | yes | `draft` (not yet read by a person; what an agent writes), `reviewed` (a person read it) or `user` (a person wrote it; an agent never sets it) |
 | `domain` | no | Topic: `board`, `debug`, `project`, `pack`, ... |
 | `applies_to` | no | Where the unit holds, see below |
 | `requires`, `refines`, `conflicts_with`, `supersedes`, `constrains`, `produces`, `consumes`, `references` | no | Lists of unit ids. A unit that `refines` another replaces it where both apply |

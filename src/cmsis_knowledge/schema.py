@@ -33,7 +33,8 @@ WORKSPACE_UNITS_DIR_BEFORE = "units"
 WORKSPACE_INDEX_NAME = "knowledge.db"
 
 KNOWLEDGE_TYPES = ("concept", "procedure", "rule", "pattern", "troubleshooting")
-STATUSES = ("draft", "reviewed")
+#: ``draft``: not yet read by a person; ``reviewed``: read by one; ``user``: written by a person (an agent never sets it).
+STATUSES = ("draft", "reviewed", "user")
 #: Relations a unit names in its frontmatter, each a list of unit ids; ``runs`` takes tool ids instead.
 RELATIONS = ("requires", "refines", "conflicts_with", "supersedes", "constrains", "produces", "consumes", "references",
              "runs")

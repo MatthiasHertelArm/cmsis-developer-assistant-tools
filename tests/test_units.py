@@ -36,8 +36,13 @@ def test_required_fields_types_and_ids(pack: Path, pack_root: Path) -> None:
     found = messages(pack, pack_root)
     assert ".knowledge/units/a.md:2: id 'Bad_Id': use lower-case letters, digits, '-', '_' and '.'" in found
     assert ".knowledge/units/a.md:3: type 'howto' is none of concept, procedure, rule, pattern, troubleshooting" in found
-    assert ".knowledge/units/a.md:6: status 'final' is none of draft, reviewed" in found
+    assert ".knowledge/units/a.md:6: status 'final' is none of draft, reviewed, user" in found
     assert ".knowledge/units/b.md:2: 'title' is missing or not a text" in found
+
+
+def test_status_user_is_a_unit_a_person_wrote(pack: Path, pack_root: Path) -> None:
+    write_unit(pack, "mine.md", "---\nid: concept-mine\ntype: concept\ntitle: Mine\nsummary: S.\nstatus: user\nlicense: MIT\n---\n\nText.\n")
+    assert not [line for line in messages(pack, pack_root) if "mine.md" in line]
 
 
 def test_an_agent_skill_gets_one_line_not_one_for_each_missing_field(pack: Path, pack_root: Path) -> None:

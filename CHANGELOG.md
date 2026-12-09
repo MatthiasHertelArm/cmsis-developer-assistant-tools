@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- A unit takes a third `status`: `user`, for a unit a person wrote. An agent never sets
+  it; the CMSIS Developer Assistant 2.10.0 counts it as trusted, as it does `reviewed`.
+  Format and schema of the index are unchanged.
+
 ## 0.2.1
 
 - The units of a workspace are in `.cmsis/kb/` (was `.cmsis/units/`), as the CMSIS

@@ -7,4 +7,4 @@ build`` checks them and writes ``.knowledge/knowledge.db``, the index the assist
 workspace keeps its units in ``.cmsis/kb/``; ``cmsis-knowledge build --workspace`` writes ``.cmsis/knowledge.db``.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"

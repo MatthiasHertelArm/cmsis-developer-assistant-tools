@@ -80,7 +80,8 @@ The data moves in this sequence:
   first.
 - Copy error messages exactly. The agent compares them with the error text that the user gets.
 - Write only data that you tested. Record the test setup in `source` (board revision, tool versions).
-- Use `status: draft` for a new unit. Change it to `reviewed` after a second person checks the unit.
+- Use `status: draft` for a new unit. Change it to `reviewed` after a second person checks the unit. Use
+  `status: user` for a unit that you wrote yourself; an agent never sets it.
 - Use `applies_to` to limit the unit to your board, device, part, component or tool. This prevents wrong
   matches in other projects. Use the names from your PDSC.
 - Give each unit an `id` that is specific to your pack. An `id` that the base index also has is not used.
